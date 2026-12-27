@@ -4,3 +4,4 @@ reservation:
   invalid: Vyplňte meno (max. 50 znakov), telefón (max. 15 znakov) a poznámku najviac 255 znakov.
   unknown_term: Zvolený termín neexistuje.
   taken: Tento termín je už obsadený.
+  rejected: Zamietnutú rezerváciu už nemožno potvrdiť.

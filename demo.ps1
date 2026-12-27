@@ -44,7 +44,9 @@ try {
     $seed = @'
 INSERT INTO day (name) VALUES ('Pondelok'), ('Utorok'), ('Streda'), ('Štvrtok'), ('Piatok');
 INSERT INTO `interval` (from_time, to_time) VALUES ('08:00', '09:00'), ('09:00', '10:00'), ('10:00', '11:00'), ('11:00', '12:00');
-INSERT INTO reservation (day_id, time_interval_id, full_name, phone, note) VALUES (2, 2, 'Ukážková Zákazníčka', '0900000000', 'farbenie');
+INSERT INTO reservation (day_id, time_interval_id, full_name, phone, note) VALUES
+  (2, 2, 'Ukážková Zákazníčka', '0900000000', 'farbenie'),
+  (3, 3, 'Testovací Zákazník', '0900000001', 'strihanie');
 '@
     Invoke-Step { $seed | docker exec -i $container mysql -uroot --default-character-set=utf8mb4 hairsalon }
     Invoke-Step { php bin/console app:create-user $email --password=$password -q }

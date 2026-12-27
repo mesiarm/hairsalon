@@ -1,6 +1,6 @@
 Jednoduchá aplikácia v Symfony a Reacte na rezerváciu v kaderníctve.
 
-Návštevník si rezervuje voľný termín. Prihlásený admin (kaderníčka) vidí pri obsadených termínoch meno, telefón a poznámku zákazníka.
+Návštevník si rezervuje voľný termín. Prihlásený admin (kaderníčka) vidí pri obsadených termínoch meno, telefón a poznámku zákazníka a rezerváciu potvrdí alebo zamietne.
 
 ### Vyskúšanie
 
@@ -15,7 +15,8 @@ Stačí bežiaci Docker, PHP 8.2+, Composer a Yarn. Skript vytvorí dočasnú da
 1. Klikni na voľný (zelený) termín, vyplň meno a telefón a ulož. Termín zožltne („Rezervované Vami“).
 2. Klikni na tlačidlo „Admin“ a zadaj zlé heslo. Zobrazí sa chyba.
 3. Prihlás sa admin účtom. Pri obsadených termínoch uvidíš meno a telefón.
-4. Odhlás sa. Kontakty zmiznú.
+4. Ako admin jednu rezerváciu potvrď a druhú zamietni. Zamietnutý termín sa uvoľní.
+5. Odhlás sa. Kontakty zmiznú.
 
 ### Požiadavky
 

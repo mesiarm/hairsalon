@@ -47,7 +47,7 @@ class AddReservationForm extends React.Component<AddReservationFormProps, AddRes
         })
             .then(response => response.json().then(data => {
                 if (response.ok) {
-                    storeInLocalStorage('reservations', localReservation);
+                    storeInLocalStorage('reservations', {...localReservation, reservation_id: data.id});
                     this.setState({fullName: '', phone: '', note: '', error: null});
                     P.afterSave();
                 } else {

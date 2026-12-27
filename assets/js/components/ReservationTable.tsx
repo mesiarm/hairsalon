@@ -1,5 +1,5 @@
 import * as React from "react";
-import {MDBTable, MDBTableBody, MDBTableHead} from "mdbreact";
+import {MDBBtn, MDBTable, MDBTableBody, MDBTableHead} from "mdbreact";
 import AddReservationForm from "./AddReservationForm";
 import {getFromLocalStorage} from "../utils";
 
@@ -45,14 +45,32 @@ class ReservationTable extends React.Component<ReservationTableProps, Reservatio
                     intervals: intervalsData,
                 });
             })
-            .catch((error) => this.setState({isLoaded: true, error: error.message}))
+            .catch((error) => this.setState({isLoaded: true, error: 'Rezervácie sa nepodarilo načítať.'}))
+    }
+
+    reload() {
+        return fetch("/reservations")
+            .then(res => res.json())
+            .then(data => this.setState({reservations: data}));
+    }
+
+    changeStatus(reservation: Reservation, action: 'confirm' | 'reject') {
+        if (action === 'reject' && !window.confirm('Naozaj zamietnuť túto rezerváciu?')) {
+            return;
+        }
+        fetch(`/reservations/${reservation.id}/${action}`, {method: 'POST'})
+            .then(response => response.ok
+                ? this.setState({error: null})
+                : response.json().then(data => this.setState({error: data.message})))
+            .then(() => this.reload())
+            .catch((error) => this.setState({error: error.message}));
     }
 
     render() {
         const {state: S} = this;
         return (
             <React.Fragment>
-                {S.error && <div className="alert alert-danger" role="alert">Rezervácie sa nepodarilo načítať.</div>}
+                {S.error && <div className="alert alert-danger" role="alert">{S.error}</div>}
                 <MDBTable striped hover responsive>
                     <MDBTableHead>
                         <tr>
@@ -72,30 +90,26 @@ class ReservationTable extends React.Component<ReservationTableProps, Reservatio
                                 <tr key={day.id}>
                                     <td>{day.name}</td>
                                     {S.intervals.map(interval => {
-                                            const reservation = S.reservations.find(r =>
+                                            const inTerm = S.reservations.filter(r =>
                                                 r.timeInterval.id == interval.id && r.day.id == day.id
                                             );
+                                            // a rejected reservation does not block the term
+                                            const reservation = inTerm.find(r => r.status !== 'rejected');
                                             const reserved = reservation !== undefined;
-                                            const yourReservations = getFromLocalStorage('reservations');
-                                            const youReserved = reserved && yourReservations.some((r: LocalReservation) => {
-                                                return r.interval_id == interval.id && r.day_id == day.id;
-                                            });
-                                            let color: string;
-                                            if (youReserved) {
-                                                color = 'warning-color'
-                                            } else if (reserved) {
-                                                color = 'danger-color';
-                                            } else {
-                                                color = 'success-color'
-                                            }
-                                            let text: string;
-                                            if (youReserved) {
+                                            const yourIds = getFromLocalStorage('reservations')
+                                                .map((r: LocalReservation) => r.reservation_id);
+                                            const youReserved = reserved && yourIds.includes(reservation!.id);
+                                            const youRejected = !reserved && inTerm.some(r => yourIds.includes(r.id));
+                                            const confirmed = reservation?.status === 'confirmed';
 
-                                                text = 'Rezervované Vami';
+                                            let color = 'success-color';
+                                            let text = youRejected ? 'Voľné (vašu rezerváciu sme zamietli)' : 'Voľné';
+                                            if (youReserved) {
+                                                color = 'warning-color';
+                                                text = confirmed ? 'Vaša rezervácia je potvrdená' : 'Vaša rezervácia čaká na potvrdenie';
                                             } else if (reserved) {
+                                                color = reservation!.fullName && !confirmed ? 'warning-color' : 'danger-color';
                                                 text = 'Obsadené';
-                                            } else {
-                                                text = 'Voľné';
                                             }
                                             return <td
                                                 style={!reserved ? {cursor: 'pointer'} : {}}
@@ -114,7 +128,18 @@ class ReservationTable extends React.Component<ReservationTableProps, Reservatio
                                                 {reservation?.fullName
                                                     ? <div title={reservation.note ?? ''}>
                                                         <strong>{reservation.fullName}</strong><br/>
-                                                        {reservation.phone}
+                                                        {reservation.phone}<br/>
+                                                        <small>{confirmed ? 'Potvrdená' : 'Čaká na potvrdenie'}</small>
+                                                        <div>
+                                                            {!confirmed && <MDBBtn size="sm" color="success"
+                                                                onClick={() => this.changeStatus(reservation, 'confirm')}>
+                                                                Potvrdiť
+                                                            </MDBBtn>}
+                                                            <MDBBtn size="sm" color="elegant"
+                                                                onClick={() => this.changeStatus(reservation, 'reject')}>
+                                                                Zamietnuť
+                                                            </MDBBtn>
+                                                        </div>
                                                     </div>
                                                     : text}
                                             </td>;

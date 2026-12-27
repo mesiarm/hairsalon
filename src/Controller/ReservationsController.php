@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Reservation;
+use App\Entity\ReservationStatus;
 use App\Repository\DayRepository;
 use App\Repository\IntervalRepository;
 use App\Repository\ReservationRepository;
@@ -12,6 +13,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ReservationsController extends AbstractController
@@ -27,6 +29,7 @@ class ReservationsController extends AbstractController
                 'id' => $reservation->getId(),
                 'day' => $reservation->getDay(),
                 'timeInterval' => $reservation->getTimeInterval(),
+                'status' => $reservation->getStatus()->value,
             ];
 
             if ($withContacts) {
@@ -68,7 +71,10 @@ class ReservationsController extends AbstractController
             return $error('reservation.unknown_term', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        if ($reservationRepository->findOneBy(['day' => $day, 'time_interval' => $interval]) !== null) {
+        // a rejected reservation does not block the term
+        $active = [ReservationStatus::Pending, ReservationStatus::Confirmed];
+
+        if ($reservationRepository->findOneBy(['day' => $day, 'time_interval' => $interval, 'status' => $active]) !== null) {
             return $error('reservation.taken', Response::HTTP_CONFLICT);
         }
 
@@ -82,6 +88,34 @@ class ReservationsController extends AbstractController
         $entityManager->persist($reservation);
         $entityManager->flush();
 
-        return $this->json('ok', Response::HTTP_CREATED);
+        return $this->json(['id' => $reservation->getId()], Response::HTTP_CREATED);
+    }
+
+    #[Route('/reservations/{id}/confirm', name: 'confirm_reservation', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted('ROLE_ADMIN')]
+    public function confirm(
+        Reservation $reservation,
+        EntityManagerInterface $entityManager,
+        TranslatorInterface $translator
+    ): JsonResponse {
+        // the term of a rejected reservation may already belong to somebody else
+        if ($reservation->getStatus() === ReservationStatus::Rejected) {
+            return new JsonResponse(['message' => $translator->trans('reservation.rejected')], Response::HTTP_CONFLICT);
+        }
+
+        $reservation->setStatus(ReservationStatus::Confirmed);
+        $entityManager->flush();
+
+        return $this->json('ok');
+    }
+
+    #[Route('/reservations/{id}/reject', name: 'reject_reservation', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted('ROLE_ADMIN')]
+    public function reject(Reservation $reservation, EntityManagerInterface $entityManager): JsonResponse
+    {
+        $reservation->setStatus(ReservationStatus::Rejected);
+        $entityManager->flush();
+
+        return $this->json('ok');
     }
 }

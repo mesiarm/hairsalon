@@ -30,6 +30,21 @@ class Reservation
     #[ORM\Column(type: 'string', length: 255, nullable: true)]
     private $note;
 
+    #[ORM\Column(type: 'string', length: 10, enumType: ReservationStatus::class, options: ['default' => 'pending'])]
+    private ReservationStatus $status = ReservationStatus::Pending;
+
+    public function getStatus(): ReservationStatus
+    {
+        return $this->status;
+    }
+
+    public function setStatus(ReservationStatus $status): self
+    {
+        $this->status = $status;
+
+        return $this;
+    }
+
     public function getId(): ?int
     {
         return $this->id;
