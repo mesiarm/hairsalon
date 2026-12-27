@@ -36,3 +36,7 @@ Stačí bežiaci Docker, PHP 8.2+, Composer a Yarn. Skript vytvorí dočasnú da
 - spustiť `yarn encore dev --watch`
 
 Dni a časové intervaly sa zatiaľ plnia priamo do tabuliek `day` a `interval`.
+
+### Nasadenie
+
+Appka beží na https://kadernictvo.mesiarm.sk. Novú verziu nasadíš z Git Bash príkazom `bash deploy/deploy.sh`.
