@@ -45,13 +45,14 @@ class ReservationTable extends React.Component<ReservationTableProps, Reservatio
                     intervals: intervalsData,
                 });
             })
-            .catch((error) => this.setState(error))
+            .catch((error) => this.setState({isLoaded: true, error: error.message}))
     }
 
     render() {
         const {state: S} = this;
         return (
             <React.Fragment>
+                {S.error && <div className="alert alert-danger" role="alert">Rezervácie sa nepodarilo načítať.</div>}
                 <MDBTable striped hover responsive>
                     <MDBTableHead>
                         <tr>
@@ -71,14 +72,12 @@ class ReservationTable extends React.Component<ReservationTableProps, Reservatio
                                 <tr key={day.id}>
                                     <td>{day.name}</td>
                                     {S.intervals.map(interval => {
-                                            const reserved = S.reservations.length > 0
-                                                ? S.reservations.some(r => {
-                                                        return r.timeInterval.id == interval.id && r.day.id == day.id;
-                                                    }
-                                                )
-                                                : false;
+                                            const reservation = S.reservations.find(r =>
+                                                r.timeInterval.id == interval.id && r.day.id == day.id
+                                            );
+                                            const reserved = reservation !== undefined;
                                             const yourReservations = getFromLocalStorage('reservations');
-                                            const youReserved = yourReservations.some((r: LocalReservation) => {
+                                            const youReserved = reserved && yourReservations.some((r: LocalReservation) => {
                                                 return r.interval_id == interval.id && r.day_id == day.id;
                                             });
                                             let color: string;
@@ -112,7 +111,12 @@ class ReservationTable extends React.Component<ReservationTableProps, Reservatio
                                                     }
                                                 }}
                                             >
-                                                {text}
+                                                {reservation?.fullName
+                                                    ? <div title={reservation.note ?? ''}>
+                                                        <strong>{reservation.fullName}</strong><br/>
+                                                        {reservation.phone}
+                                                    </div>
+                                                    : text}
                                             </td>;
                                         }
                                     )}

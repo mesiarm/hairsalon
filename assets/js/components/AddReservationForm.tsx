@@ -13,6 +13,7 @@ type AddReservationFormState = {
     fullName: string,
     phone: string,
     note: string,
+    error: string | null,
 };
 
 class AddReservationForm extends React.Component<AddReservationFormProps, AddReservationFormState> {
@@ -22,7 +23,8 @@ class AddReservationForm extends React.Component<AddReservationFormProps, AddRes
         this.state = {
             fullName: '',
             phone: '',
-            note: ''
+            note: '',
+            error: null,
         };
     }
 
@@ -39,30 +41,37 @@ class AddReservationForm extends React.Component<AddReservationFormProps, AddRes
             'interval_id': P.interval ? P.interval.id : -1,
             'day_id': P.day ? P.day.id : -1,
         };
-        storeInLocalStorage('reservations', localReservation);
         fetch('/reservations', {
             method: 'POST',
             body: formData,
         })
-            .then(response => response.json())
-            .then(data => {
-                if (data === 'ok') {
+            .then(response => response.json().then(data => {
+                if (response.ok) {
+                    storeInLocalStorage('reservations', localReservation);
+                    this.setState({fullName: '', phone: '', note: '', error: null});
                     P.afterSave();
+                } else {
+                    this.setState({error: data.message});
                 }
-            })
+            }))
             .catch((error) => {
                 console.error('Error:', error);
+                this.setState({error: 'Rezerváciu sa nepodarilo uložiť, skúste to znova.'});
             });
+    }
 
+    close() {
+        this.setState({error: null});
+        this.props.onClose();
     }
 
     render() {
-        const {props: P} = this;
+        const {props: P, state: S} = this;
         return (
             <MDBModal
                 isOpen={P.open}
                 inline={false}
-                toggle={() => P.onClose()}
+                toggle={() => this.close()}
                 overflowScroll
                 noClickableBodyWithoutBackdrop={true}
             >
@@ -71,10 +80,12 @@ class AddReservationForm extends React.Component<AddReservationFormProps, AddRes
                     {P.day?.name} {P.interval?.fromTime}-{P.interval?.toTime}
                 </MDBModalHeader>
                 <MDBModalBody>
+                    {S.error && <div className="alert alert-danger" role="alert">{S.error}</div>}
                     <form onSubmit={(event: React.FormEvent<HTMLFormElement>) => this.submitHandler(event)}>
                         <MDBInput
                             label="Meno a priezvisko"
                             icon="user"
+                            maxLength="50"
                             type="text"
                             validate={true}
                             error="wrong"
@@ -88,8 +99,9 @@ class AddReservationForm extends React.Component<AddReservationFormProps, AddRes
                         <MDBInput
                             label="Telefón"
                             icon="phone"
+                            maxLength="15"
                             group
-                            type="phone"
+                            type="tel"
                             validate
                             error="wrong"
                             success="right"
@@ -108,9 +120,10 @@ class AddReservationForm extends React.Component<AddReservationFormProps, AddRes
                                 this.setState({note: element.value});
                             }}
                             icon="pencil-alt"
+                            maxLength="255"
                         />
                         <MDBBtn color="primary" type="submit">Uložiť rezerváciu</MDBBtn>
-                        <MDBBtn color="secondary" onClick={() => P.onClose()}>
+                        <MDBBtn color="secondary" onClick={() => this.close()}>
                             Zavrieť
                         </MDBBtn>
                     </form>

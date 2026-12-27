@@ -13,6 +13,10 @@ type Reservation = {
     id: number,
     timeInterval: Interval,
     day: Day,
+    // contact details are sent only to a logged in user
+    fullName?: string,
+    phone?: string,
+    note?: string | null,
 }
 
 type LocalReservation = {
